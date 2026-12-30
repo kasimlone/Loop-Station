@@ -71,7 +71,8 @@ button {
   border: 1px solid var(--line); background: var(--surface); color: var(--ink);
   padding: 9px 14px; transition: background .12s, border-color .12s, transform .06s;
 }
-button:hover { border-color: var(--muted); }
+button, select, summary, label { touch-action: manipulation; } /* no double-tap zoom on quick taps */
+@media (hover: hover) { button:hover { border-color: var(--muted); } }
 button:active { transform: translateY(1px); }
 button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
 :root:not([data-theme="light"]) button.primary { color: var(--bg); }
@@ -91,6 +92,11 @@ button:disabled { opacity: .45; cursor: not-allowed; }
   color: #b9c3cc; font-size: 0.95rem; padding: 16px; background: #111820;
 }
 .placeholder[hidden] { display: none; }
+.continue { display: grid; gap: 6px; justify-items: center; max-width: 100%; min-width: 0; }
+.continue[hidden], .placeholder p[hidden] { display: none; }
+.placeholder p { margin: 0; }
+.continue .title { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #fff; font-weight: 500; }
+.continue .where { font: 0.82rem var(--font-mono); }
 
 /* Transport + timeline */
 .transport { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; display: grid; gap: 10px; }
@@ -103,18 +109,20 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 .pin { position: absolute; top: 2px; width: 2px; height: 30px; transform: translateX(-1px); display: none; }
 .pin.on { display: block; }
 .pin::after {
-  content: attr(data-l); position: absolute; top: -2px; left: 4px;
+  content: attr(data-l); position: absolute; top: -2px; right: 3px;
   font: 600 10px var(--font-mono); color: var(--surface); padding: 0 3px; border-radius: 3px;
 }
 .pin.a { background: var(--a); } .pin.a::after { background: var(--a); }
-.pin.b { background: var(--b); } .pin.b::after { background: var(--b); left: auto; right: 4px; }
+.pin.b { background: var(--b); } .pin.b::after { background: var(--b); right: auto; left: 3px; }
 .head { position: absolute; top: 9px; width: 16px; height: 16px; border-radius: 50%; background: var(--ink); transform: translateX(-8px); left: 0; box-shadow: 0 0 0 3px var(--surface); }
 .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .time { font: 600 1rem var(--font-mono); font-variant-numeric: tabular-nums; }
 .time small { color: var(--muted); font-weight: 400; }
 .btns { display: flex; gap: 8px; flex-wrap: wrap; }
+.mini-speed { display: none; }
+.mini-speed select { font: 600 13px var(--font-mono); text-align: center; text-align-last: center; appearance: none; -webkit-appearance: none; padding: 0; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); }
 
-.panels { display: grid; grid-template-columns: 1fr; gap: 12px; }
+.panels { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
 .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; display: grid; gap: 10px; align-content: start; min-width: 0; }
 .panel h2 { margin: 0; font: 700 0.78rem var(--font-display); text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); display: flex; justify-content: space-between; align-items: center; }
 
@@ -144,7 +152,7 @@ input[type=range] { width: 100%; accent-color: var(--accent); }
 .pill { font: 600 0.72rem var(--font-mono); padding: 3px 8px; border-radius: 99px; background: var(--line); color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
 .pill.live { background: var(--accent); color: var(--surface); }
 .loop-actions { display: flex; gap: 8px; flex-wrap: wrap; }
-label.toggle { display: flex; gap: 8px; align-items: center; font-size: 0.9rem; cursor: pointer; }
+label.toggle { flex: 1 0 100%; display: flex; gap: 8px; align-items: center; font-size: 0.9rem; cursor: pointer; }
 label.toggle input { accent-color: var(--accent); width: 16px; height: 16px; }
 
 /* Hamburger + drawer */
@@ -158,9 +166,9 @@ label.toggle input { accent-color: var(--accent); width: 16px; height: 16px; }
   background: var(--surface); border-right: 1px solid var(--line);
   transform: translateX(-100%); transition: transform .22s ease;
   z-index: 50; display: flex; flex-direction: column;
-  box-shadow: 0 8px 32px rgba(0,0,0,.25);
 }
-.drawer.open { transform: translateX(0); }
+.drawer.open { transform: translateX(0); box-shadow: 0 8px 32px rgba(0,0,0,.25); }
+.drawer { padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom) env(safe-area-inset-left); }
 .drawer-head { display: flex; justify-content: space-between; align-items: center; padding: 14px 16px; border-bottom: 1px solid var(--line); }
 .drawer-head h2 { margin: 0; font: 700 1rem var(--font-display); }
 .drawer-head button { font-size: 20px; line-height: 1; padding: 4px 10px; }
@@ -191,48 +199,99 @@ label.toggle input { accent-color: var(--accent); width: 16px; height: 16px; }
 
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 
-/* Mobile: everything vertical, fit to screen */
-@media (max-width: 720px) {
-  html, body { height: 100dvh; overflow: hidden; }
-  body { padding: 8px 10px; display: flex; flex-direction: column; }
-  .wrap { flex: 1; min-height: 0; width: 100%; display: flex; flex-direction: column; gap: 6px; max-width: 100%; }
-  .stage { flex: 1; min-height: 0; width: 100%; display: flex; flex-direction: column; gap: 6px; }
-  .left, .right { width: 100%; display: flex; flex-direction: column; gap: 6px; min-height: 0; }
-  .right.panels { gap: 6px; grid-template-columns: 1fr; }
-  .player, .transport, .panel, form.load { width: 100%; box-sizing: border-box; }
-  header { gap: 4px; }
-  h1 { font-size: 1.05rem; }
-  .keys { display: none; }
-  form.load input { padding: 7px 10px; font-size: 14px; }
-  form.load button { padding: 7px 12px; font-size: 13px; }
-  .error { display: none; }
-  .player { aspect-ratio: auto; flex: 0 0 auto; height: clamp(140px, 24vh, 220px); }
-  .transport { padding: 6px 10px; gap: 4px; flex-shrink: 0; }
-  .timeline { height: 22px; }
-  .track, .progress { top: 8px; height: 5px; }
-  .region { top: 3px; height: 16px; }
-  .head { top: 3px; width: 14px; height: 14px; }
-  .pin { height: 22px; }
-  .row { gap: 6px; }
-  .time { font-size: 0.85rem; }
-  .btns button { padding: 5px 10px; font-size: 12px; }
-  .panel { padding: 7px 10px; gap: 5px; flex-shrink: 0; }
-  .panel h2 { font-size: 0.65rem; }
-  .rate-readout { font-size: 1rem; }
-  .chips { grid-template-columns: repeat(8, 1fr); gap: 3px; }
-  .chips button { padding: 4px 0; font-size: 10px; }
-  .fine button { padding: 3px 8px; font-size: 11px; }
-  .markers { gap: 6px; }
-  .marker { padding: 5px 7px; gap: 4px; }
-  .marker .lbl { font-size: 0.65rem; }
-  .marker .val { font-size: 0.85rem; }
-  .marker button { padding: 4px 6px; font-size: 11px; }
-  .nudge button { padding: 2px 0; font-size: 10px; }
-  .loop-actions { gap: 5px; }
-  .loop-actions button { padding: 4px 9px; font-size: 11px; }
-  label.toggle { font-size: 0.78rem; }
-  .save-loop input { padding: 5px 9px; font-size: 13px; }
-  .save-loop button { padding: 5px 10px; font-size: 12px; }
+/* Compact: phones, foldables and split-screen windows. Everything fits without scrolling;
+   the player gives up height first, and very short windows scroll instead of clipping.
+   Reference Safari sizes for iPhone Duo: split screen 385x571, outer 382x580 / 594x368, inner 669x867 / 951x585. */
+@media (max-width: 720px), (max-width: 1100px) and (max-height: 640px) and (orientation: landscape) {
+  body {
+    --pt: max(8px, env(safe-area-inset-top)); --pb: max(8px, env(safe-area-inset-bottom));
+    padding: var(--pt) max(10px, env(safe-area-inset-right)) var(--pb) max(10px, env(safe-area-inset-left));
+  }
+  .wrap {
+    height: calc(100vh - var(--pt) - var(--pb)); height: calc(100dvh - var(--pt) - var(--pb));
+    min-height: 540px; max-width: none; gap: 6px;
+    grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr);
+  }
+  h1, .keys, .panel h2, .marker .lbl, .long { display: none; }
+  .hamburger { width: 40px; height: 40px; place-content: center; }
+  form.load { gap: 6px; }
+  form.load input, .save-loop input { font-size: 16px; height: 40px; padding: 0 10px; } /* under 16px iOS zooms in on focus */
+  form.load button, .save-loop button { height: 40px; padding: 0 12px; }
+  .error { grid-column: 1 / -1; margin: 0; min-height: 0; }
+  .error:empty { display: none; }
+
+  .stage { grid-column: 1 / -1; grid-row: 3; min-height: 0; display: flex; flex-direction: column; align-items: stretch; gap: 6px; }
+  .left { flex: 0 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 6px; }
+  .right { flex: none; gap: 6px; }
+  .panel { grid-template-columns: minmax(0, 1fr); }
+  .player { flex: 0 1 auto; min-height: 0; }
+
+  .transport { flex: none; padding: 6px 10px 8px; gap: 0; grid-template-columns: auto minmax(0, 1fr); column-gap: 16px; align-items: center; }
+  .timeline { grid-area: 1 / 2; height: 40px; margin-right: 8px; }
+  .track, .progress { top: 17px; }
+  .region { top: 11px; }
+  .pin { top: 5px; }
+  .head { top: 12px; }
+  .row { display: contents; }
+  .time { grid-area: 1 / 1; display: grid; font-size: 0.85rem; line-height: 1.25; min-width: 7ch; }
+  .time small { font-size: 0.7rem; }
+  .controls { grid-column: 1 / -1; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px; }
+  .btns { gap: 6px; flex-wrap: nowrap; }
+  .btns button { height: 44px; width: 44px; padding: 0; }
+  .btns .primary { width: 66px; }
+  .mini-speed { display: flex; gap: 4px; }
+  .mini-speed button { height: 44px; width: 40px; padding: 0; font: 600 17px var(--font-mono); }
+  .mini-speed select { height: 44px; width: 60px; }
+
+  .panel { padding: 8px 10px; gap: 6px; }
+  .panel.speed { display: none; }
+  .rate-readout { display: none; }
+  .chips { grid-template-columns: repeat(8, 1fr); gap: 4px; }
+  .chips button { height: 40px; padding: 0; font-size: 11px; }
+  .fine button { height: 40px; width: 44px; padding: 0; }
+
+  .markers { gap: 8px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .marker { border: 0; padding: 0; gap: 4px; grid-template-columns: 42px minmax(0, 1fr) 42px; align-items: center; }
+  .marker > button { grid-area: 1 / 1 / 2 / -1; height: 44px; padding: 0; }
+  .marker .val { grid-area: 2 / 2; font-size: 0.78rem; text-align: center; white-space: nowrap; }
+  .nudge { display: contents; }
+  .nudge button { grid-row: 2; height: 36px; padding: 0; }
+  .nudge button:first-child { grid-column: 1; }
+  .nudge button:last-child { grid-column: 3; }
+  .loop-actions { gap: 6px; }
+  .loop-actions label.toggle { flex: 1 0 auto; height: 38px; }
+  .loop-actions button { height: 38px; padding: 0 11px; font-size: 13px; }
+  .toggle input { width: 20px; height: 20px; }
+  .drawer-body button { min-height: 38px; }
+  .drawer-head button { width: 44px; height: 40px; }
+}
+
+/* Tall enough for the full speed panel: swap it in for the stepper */
+@media (max-width: 720px) and (min-height: 700px),
+       (min-width: 560px) and (max-width: 1100px) and (min-height: 540px) and (max-height: 640px) and (orientation: landscape) {
+  .panel.speed { display: grid; }
+  .mini-speed { display: none; }
+  .controls { justify-content: center; }
+  .btns button { width: 64px; }
+  .btns .primary { width: 96px; }
+}
+
+/* Landscape: video left, controls right. Equal columns keep an unfolded Duo's crease in the gap. */
+@media (min-width: 560px) and (max-width: 1100px) and (max-height: 640px) and (orientation: landscape) {
+  .wrap { grid-template-columns: calc(50% - 4px) auto minmax(0, 1fr); column-gap: 8px; min-height: 320px; }
+  .stage { display: contents; }
+  .left { grid-area: 1 / 1 / 4 / 2; }
+  header { grid-area: 1 / 2; }
+  form.load { grid-area: 1 / 3; }
+  .error { grid-area: 2 / 2 / 3 / 4; }
+  .right { grid-area: 3 / 2 / 4 / 4; align-content: start; }
+}
+/* Outer screen in landscape: each marker is too narrow for a value between its nudge buttons */
+@media (min-width: 560px) and (max-width: 720px) and (max-height: 540px) and (orientation: landscape) {
+  .marker { grid-template-columns: 1fr 1fr; }
+  .marker .val { grid-area: 2 / 1 / 3 / -1; }
+  .nudge button { grid-row: 3; }
+  .nudge button:last-child { grid-column: 2; }
 }
 </style>
 </head>
@@ -258,7 +317,14 @@ label.toggle input { accent-color: var(--accent); width: 16px; height: 16px; }
    <div class="left">
     <div class="player">
       <div id="yt"></div>
-      <div class="placeholder" id="ph">Paste a YouTube link above and press Load.</div>
+      <div class="placeholder" id="ph">
+        <p id="phHint">Paste a YouTube link above and press Load.</p>
+        <div class="continue" id="continue" hidden>
+          <span class="title" id="contTitle"></span>
+          <span class="where" id="contWhere"></span>
+          <button class="primary" id="contBtn" type="button">Continue</button>
+        </div>
+      </div>
     </div>
 
     <section class="transport">
@@ -272,17 +338,24 @@ label.toggle input { accent-color: var(--accent); width: 16px; height: 16px; }
       </div>
       <div class="row">
         <div class="time"><span id="cur">0:00.0</span> <small>/ <span id="dur">0:00.0</span></small></div>
+        <div class="controls">
         <div class="btns">
           <button id="back5" type="button">−5s</button>
           <button id="playBtn" class="primary" type="button">Play</button>
           <button id="fwd5" type="button">+5s</button>
+        </div>
+        <div class="mini-speed">
+          <button id="miniSlower" type="button" aria-label="Slower">−</button>
+          <select id="miniRate" aria-label="Playback speed"></select>
+          <button id="miniFaster" type="button" aria-label="Faster">+</button>
+        </div>
         </div>
       </div>
     </section>
    </div>
 
    <div class="right panels">
-    <section class="panel">
+    <section class="panel speed">
       <h2>Playback speed</h2>
       <div class="rate-readout"><span id="rateVal">1.00</span><small>×</small></div>
       <div class="chips" id="chips"></div>
@@ -310,11 +383,10 @@ label.toggle input { accent-color: var(--accent); width: 16px; height: 16px; }
         </div>
       </div>
       <div class="loop-actions">
-        <label class="toggle"><input type="checkbox" id="loopOn" checked> Loop when both are set</label>
-      </div>
-      <div class="loop-actions">
-        <button id="toA" type="button">Jump to start</button>
-        <button id="clear" type="button">Clear markers</button>
+        <label class="toggle"><input type="checkbox" id="loopOn" checked> <span>Loop<span class="long"> when both are set</span></span></label>
+        <button id="toA" type="button">Jump<span class="long">&nbsp;to start</span></button>
+        <button id="clear" type="button">Clear<span class="long">&nbsp;markers</span></button>
+        <button id="restart" type="button" title="Go to 0:00 and turn the loop off">Restart<span class="long">&nbsp;video</span></button>
       </div>
       <div class="save-loop">
         <input id="loopName" type="text" placeholder="Name this loop (e.g. Chorus)" aria-label="Loop name">
@@ -343,6 +415,8 @@ label.toggle input { accent-color: var(--accent); width: 16px; height: 16px; }
   let player = null, ready = false, apiReady = false, pendingId = null;
   let A = null, B = null, rate = 1, scrubbing = false;
   let currentId = null;
+  // Resume: `tracking` is true once the current video is really playing, so its clock can be trusted.
+  let tracking = false, lastPos = 0, playWhenReady = false;
 
   // ---------- storage ----------
   const STORE_KEY = "loopStation.v1";
@@ -383,6 +457,46 @@ label.toggle input { accent-color: var(--accent); width: 16px; height: 16px; }
     const s = readStore();
     delete s.videos[id]; writeStore(s); renderHistory();
   }
+
+  // ---------- resume: remember place, markers, loop and speed per video ----------
+  function getResume(id) {
+    const v = readStore().videos[id];
+    return (v && v.resume) || null;
+  }
+  function saveResume() {
+    if (!currentId) return;
+    if (tracking) {
+      lastPos = t();
+      if (loopActive()) { if (lastPos < A || lastPos >= B) lastPos = A; }
+      else if (d() && lastPos > d() - 2) lastPos = 0; // finished: begin again next time
+    }
+    const s = readStore(), v = s.videos[currentId];
+    if (!v) return; // removed from history
+    if (!v.resume && lastPos < 1 && A == null && B == null) return;
+    v.resume = { t: lastPos, a: A, b: B, loopOn: $("loopOn").checked, rate };
+    writeStore(s);
+  }
+  function describeResume(r) {
+    const looping = r.loopOn && r.a != null && r.b != null;
+    return fmt(r.t) + (looping ? ", looping " + fmt(r.a) + "–" + fmt(r.b) : "");
+  }
+  // Open a video where it was left. A link with its own timestamp wins over the saved place.
+  function openVideo(id, start, play) {
+    saveResume();
+    currentId = null; tracking = false; // don't save while switching
+    const r = getResume(id);
+    A = r ? r.a : null;
+    B = r ? r.b : null;
+    $("loopOn").checked = r ? r.loopOn && !start : true;
+    if (r) setRate(r.rate);
+    lastPos = start || (r ? r.t : 0);
+    playWhenReady = !!play;
+    render();
+    if (apiReady) create(id, lastPos); else pendingId = { id, start: lastPos };
+  }
+  setInterval(() => { if (tracking && player.getPlayerState() === YT.PlayerState.PLAYING) saveResume(); }, 2000);
+  window.addEventListener("pagehide", saveResume);
+  document.addEventListener("visibilitychange", () => { if (document.hidden) saveResume(); });
 
   // ---------- URL parsing ----------
   function parseYouTube(input) {
@@ -433,15 +547,22 @@ label.toggle input { accent-color: var(--accent); width: 16px; height: 16px; }
     $("ph").hidden = true;
     currentId = id;
     recordVideo(id);
+    render(); // enables Save loop for restored markers
     if (player && ready) {
       player.loadVideoById({ videoId: id, startSeconds: start });
       return;
     }
+    if (player) { pendingId = { id, start }; return; } // still starting up; onReady loads it
+    pendingId = null;
     player = new YT.Player("yt", {
       videoId: id,
       playerVars: { start: Math.floor(start), rel: 0, modestbranding: 1, playsinline: 1, origin: window.location.origin, enablejsapi: 1 },
       events: {
-        onReady: () => { ready = true; setRate(rate); },
+        onReady: () => {
+          ready = true; setRate(rate);
+          if (pendingId) { const p = pendingId; pendingId = null; player.loadVideoById({ videoId: p.id, startSeconds: p.start }); }
+          else if (playWhenReady) player.playVideo();
+        },
         onStateChange: onState,
         onError: (e) => {
           const msgs = { 2: "That link doesn't point to a valid video.", 5: "This video can't play in an embedded player.", 100: "That video was removed or is private.", 101: "The owner doesn't allow this video to be embedded.", 150: "The owner doesn't allow this video to be embedded.", 153: "YouTube blocked playback. Open this page from a web address (http:// or https://), not as a local file." };
@@ -456,7 +577,12 @@ label.toggle input { accent-color: var(--accent); width: 16px; height: 16px; }
     $("playBtn").textContent = playing ? "Pause" : "Play";
     // When the video ends inside an active loop (B at the very end), go back to A.
     if (e.data === YT.PlayerState.ENDED && loopActive()) { player.seekTo(A, true); player.playVideo(); }
-    if (e.data === YT.PlayerState.PLAYING) setRate(rate);
+    if (playing) {
+      const data = player.getVideoData && player.getVideoData();
+      if (currentId && data && data.video_id === currentId) tracking = true;
+      setRate(rate);
+    }
+    if (e.data === YT.PlayerState.PAUSED || e.data === YT.PlayerState.ENDED) saveResume();
   }
 
   $("loadForm").addEventListener("submit", (ev) => {
@@ -464,8 +590,7 @@ label.toggle input { accent-color: var(--accent); width: 16px; height: 16px; }
     $("err").textContent = "";
     const r = parseYouTube($("url").value);
     if (!r) { $("err").textContent = "That doesn't look like a YouTube link. Try a youtube.com/watch, youtu.be or Shorts link."; return; }
-    clearMarkers();
-    if (apiReady) create(r.id, r.start); else pendingId = r;
+    openVideo(r.id, r.start);
   });
 
   // ---------- transport ----------
@@ -477,6 +602,7 @@ label.toggle input { accent-color: var(--accent); width: 16px; height: 16px; }
   }
   function seek(sec) { if (ready) player.seekTo(Math.max(0, Math.min(d(), sec)), true); }
   $("playBtn").onclick = togglePlay;
+  $("restart").onclick = () => { if (!ready) return; $("loopOn").checked = false; render(); seek(0); };
   $("back5").onclick = () => seek(t() - 5);
   $("fwd5").onclick = () => seek(t() + 5);
 
@@ -490,6 +616,7 @@ label.toggle input { accent-color: var(--accent); width: 16px; height: 16px; }
   tl.addEventListener("pointerdown", (ev) => { scrubbing = true; tl.setPointerCapture(ev.pointerId); seekFromEvent(ev); });
   tl.addEventListener("pointermove", (ev) => { if (scrubbing) seekFromEvent(ev); });
   tl.addEventListener("pointerup", () => { scrubbing = false; });
+  tl.addEventListener("pointercancel", () => { scrubbing = false; });
 
   // ---------- speed ----------
   const chips = $("chips");
@@ -499,12 +626,24 @@ label.toggle input { accent-color: var(--accent); width: 16px; height: 16px; }
     b.onclick = () => setRate(p);
     chips.appendChild(b);
   });
+  // Compact stepper: presets plus one hidden option for in-between speeds like 0.85×
+  const mini = $("miniRate");
+  PRESETS.forEach((p) => mini.add(new Option(p + "×", p)));
+  const customRate = new Option("", "custom");
+  customRate.hidden = true;
+  mini.add(customRate);
+  mini.onchange = () => setRate(+mini.value);
+  $("miniSlower").onclick = () => setRate(rate - 0.05);
+  $("miniFaster").onclick = () => setRate(rate + 0.05);
   function setRate(r) {
     rate = Math.round(Math.max(0.25, Math.min(2, r)) * 100) / 100;
     if (ready && player.setPlaybackRate) player.setPlaybackRate(rate);
     $("rateVal").textContent = rate.toFixed(2);
     $("rateSlider").value = rate;
+    customRate.text = rate + "×";
+    mini.value = PRESETS.includes(rate) ? rate : "custom";
     chips.querySelectorAll("button").forEach((b) => b.classList.toggle("sel", +b.dataset.r === rate));
+    saveResume();
   }
   $("rateSlider").addEventListener("input", (e) => setRate(+e.target.value));
   $("slower").onclick = () => setRate(rate - 0.05);
@@ -550,6 +689,7 @@ label.toggle input { accent-color: var(--accent); width: 16px; height: 16px; }
     $("toA").disabled = A == null;
     $("saveLoop").disabled = !(currentId && A != null && B != null && B > A);
     placeMarkers();
+    saveResume();
   }
   function pct(v) { const D = d(); return D ? (v / D) * 100 : 0; }
   function placeMarkers() {
@@ -612,10 +752,20 @@ label.toggle input { accent-color: var(--accent); width: 16px; height: 16px; }
 
   function esc(s) { return String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c])); }
 
+  function renderContinue(v) {
+    $("continue").hidden = !v;
+    $("phHint").hidden = !!v;
+    if (!v) return;
+    $("contTitle").textContent = v.title || "Your last video";
+    $("contWhere").textContent = describeResume(v.resume);
+    $("contBtn").onclick = () => openVideo(v.id, 0, true);
+  }
+
   function renderHistory() {
     const list = $("historyList");
     const s = readStore();
     const videos = Object.values(s.videos).sort((a,b) => (b.lastOpened||0) - (a.lastOpened||0));
+    renderContinue(videos.find(v => v.resume));
     if (!videos.length) { list.innerHTML = '<p class="drawer-empty">No videos yet. Load one to get started.</p>'; return; }
     list.innerHTML = videos.map(v => {
       const title = v.title || v.id;
@@ -629,7 +779,7 @@ label.toggle input { accent-color: var(--accent); width: 16px; height: 16px; }
       return `<details class="hist-video" data-vid="${v.id}">
         <summary>
           <span class="thumb" style="background-image:url(https://i.ytimg.com/vi/${v.id}/mqdefault.jpg)"></span>
-          <span class="meta"><span class="title" title="${esc(title)}">${esc(title)}</span><span class="sub">${(v.loops||[]).length} loop${(v.loops||[]).length===1?"":"s"}</span></span>
+          <span class="meta"><span class="title" title="${esc(title)}">${esc(title)}</span><span class="sub">${(v.loops||[]).length} loop${(v.loops||[]).length===1?"":"s"}${v.resume ? " · left off at " + fmt(v.resume.t) : ""}</span></span>
         </summary>
         <div class="actions">
           <button type="button" data-act="load-video">Load video</button>
@@ -666,9 +816,8 @@ label.toggle input { accent-color: var(--accent); width: 16px; height: 16px; }
 
   function loadVideoFromHistory(id, after) {
     closeDrawer();
-    clearMarkers();
     const doIt = () => {
-      if (apiReady) create(id, 0); else pendingId = { id, start: 0 };
+      openVideo(id, 0, true);
       if (after) {
         const wait = setInterval(() => {
           if (ready && (player.getDuration() || 0) > 0) { clearInterval(wait); after(); }
